@@ -96,3 +96,47 @@ The copies are generated. Do not edit them here. The source is `shared/` in the 
 ## Launcher entry and tests
 
 `display.json` names the launcher entry. `npm test` runs `node --test` (`package.json`).
+
+## Audit additions
+
+### Block `computer_node`
+
+| Field | Content | Kept at |
+|---|---|---|
+| Keys | `type, id (compute_<hostname>), hostname, formFactor, os, cpu, ram, gpu, storage, powerWatts, interfaces, services, source?` | `js/computerModel.js:66` |
+| `interfaces[]` | `name, ip, subnet, mac, speed, role, vlan` | `js/computerModel.js:23` |
+| Live pick | adds `model`, `vendor`, `source {kind: 'network', identity, tier, score, reasons[{why, score}], live {state, why}, protocols}` | `js/networkComputers.js:472` |
+| Speeds offered | `1`, `2.5`, `10`, `25`, `100 Gbps` | `js/computerApp.js:11` |
+
+The model reads `model` and `vendor` from no block: `toBlock()` of the editor drops them.
+
+### Bus payloads read
+
+| Source | Payload | Kept at |
+|---|---|---|
+| Bare metal table | array of `{node, key, value, unit?, last_seen}`; sections `identity/device_manifest`, `host`, `host/filesystem_layout`, `network/interfaces_and_vlans` (keys `<iface>.<attr>`: `ipv4, netmask, mac, speed, state, vlan`) | `js/networkComputers.js:183`, `js/networkComputers.js:445` |
+| Timeline | `{from, to, node?, baseline{table{key{value, unit}}}, deltas[{table, key, value, unit, t}]}` | `js/networkComputers.js:50` |
+| Status object | `hostname` or `node`, `status`, `reason`, `mac`, `probe` | `js/networkComputers.js:200` |
+| Scanner fields | `device_class, manufacturer, model, name, ips, mac, serial, router, gateway, interface, notes, state`; an empty payload removes the field | `js/networkComputers.js:159` |
+| Ignored | protocols in `ignoreProtocols`; `nic` kind `Interface`; `Discovery/_…` | `js/networkComputers.js:171`, `js/networkComputers.js:243` |
+| Presence | `lastDiscovered`, `lastOnline`, `lastOffline`, judged by `discoveryPresenceActive` | `js/networkComputers.js:423` |
+| Client id | `computer-buddy-<random>`; the panel also subscribes `Discovery/{proto}/…` for each protocol it saw | `js/networkPanel.js:76`, `js/networkPanel.js:98` |
+
+### Classification rules (`config/computer-rules.json`)
+
+Tiers `computer` 60, `likely` 30, `unsure` -29, else `not`. A self-reporting agent is always `computer` unless its target is in `agent.notComputerTargets`. A fact older than `trustMinutes` (5) is `kinda`; an offline agent or an inactive presence is `dead` (`js/networkComputers.js:389`, `js/networkComputers.js:400`).
+
+### IFC, page and files
+
+| Item | Content | Kept at |
+|---|---|---|
+| IFC | `IfcCommunicationsAppliance` COMPUTER and its type; `Pset_ElectricalDeviceCommon.NominalPowerConsumption`, `APK_AVDevice.RackUnits`, `APK_Computer`, `APK_Identity`, per port `APK_NetworkPort`; units mm and W | `js/computerIfc.js:113` |
+| Role words to protocols | Dante, AES67, SMPTE ST 2110, NDI, PTPv2 | `js/computerIfc.js:39` |
+| Read rule | the first appliance with type COMPUTER, else the first appliance | `js/computerIfc.js:171` |
+| Table id | `computer-interfaces` | `js/computerApp.js:277` |
+| Page classes | the Network button toggles `net-hidden` on `body` | `js/computerApp.js:135` |
+
+## Audit coverage
+
+Read in full: `js/computerModel.js`, `js/computerApp.js`, `js/computerIfc.js`, `js/networkComputers.js`, `js/networkPanel.js`, `config/computer-rules.json`.
+Not read: `index.html`, `css/theme.css`, `display.json`, `package.json`, `README.md`, `scripts/vendor-ifc.mjs` (same bytes, read in EDITORS.AdapterBuddy), `tests/`, `vendor/`.
