@@ -64,6 +64,6 @@ Without the portal, the page has no bus. File functions still work.
 
 ## Limits
 
-- The live data is read only. The editor controls no computer.
+- The live data is read-only. The editor controls no computer.
 - The front panel drawing uses symbols for ports and LEDs. It is not a product drawing.
 - The header of this page has no header style. The buttons use the browser style.
